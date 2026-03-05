@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16a34a">
+<title>Marce Tennis Coach</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#f0fdf4; --card:#fff; --primary:#16a34a; --primaryDk:#15803d; --primaryLt:#bbf7d0; --primaryLtr:#dcfce7;
+    --accent:#f59e0b; --accentLt:#fef3c7; --danger:#ef4444; --dangerLt:#fee2e2; --blue:#3b82f6; --blueLt:#dbeafe;
+    --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --borderLt:#f1f5f9; --surface:#f8fafc;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  button { font-family: inherit; }
+  input, select, textarea { font-family: inherit; }
+  a { color: inherit; text-decoration: none; }
+
+  /* Layout */
+  .app { display: flex; min-height: 100vh; padding-bottom: 0; }
+  .sidebar { width: 230px; background: #fff; border-right: 1px solid var(--border); padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; }
+  .main { flex: 1; padding: 24px; max-width: 1200px; overflow-y: auto; }
+
+  /* Sidebar */
+  .logo-area { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 16px; }
+  .logo-icon { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--primaryDk)); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(22,163,74,.3); font-size: 20px; }
+  .logo-text { font-weight: 800; font-size: 16px; }
+  .logo-sub { font-size: 11px; color: var(--muted); }
+
+  .nav-btn { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font-weight: 500; font-size: 14px; cursor: pointer; text-align: left; transition: all .15s; width: 100%; }
+  .nav-btn:hover { background: var(--borderLt); }
+  .nav-btn.active { background: var(--primaryLtr); color: var(--primaryDk); font-weight: 700; }
+  .nav-btn svg { flex-shrink: 0; }
+
+  .sidebar-summary { margin-top: auto; padding: 14px; border-radius: 10px; background: var(--surface); font-size: 12px; color: var(--muted); }
+  .sidebar-summary .title { font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .sidebar-summary .pending { color: #92400e; font-weight: 700; margin-top: 4px; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 20px; }
+  .card.clickable { cursor: pointer; transition: box-shadow .15s; }
+  .card.clickable:hover { box-shadow: 0 4px 12px rgba(0,0,0,.06); }
+
+  /* Stat cards */
+  .stats { display: flex; gap: 14px; flex-wrap: wrap; }
+  .stat { flex: 1; min-width: 160px; }
+  .stat-inner { display: flex; align-items: flex-start; gap: 12px; }
+  .stat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .stat-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Badges */
+  .badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; display: inline-block; }
+  .badge-default { background: var(--primaryLtr); color: var(--primaryDk); }
+  .badge-warning { background: var(--accentLt); color: #92400e; }
+  .badge-danger { background: var(--dangerLt); color: #991b1b; }
+  .badge-success { background: var(--primaryLt); color: #14532d; }
+  .badge-muted { background: var(--borderLt); color: var(--muted); }
+  .badge-blue { background: var(--blueLt); color: #1e40af; }
+
+  /* Buttons */
+  .btn { border: none; border-radius: 8px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: all .15s; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+  .btn-md { padding: 8px 16px; font-size: 14px; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primaryDk); }
+  .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--muted); }
+  .btn-wa { background: #25D366; color: #fff; }
+  .btn-blue { background: var(--blue); color: #fff; }
+
+  /* Forms */
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .form-input, .form-select, .form-textarea {
+    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; outline: none; width: 100%;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22,163,74,.15); }
+  .form-textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+  .form-select { background: #fff; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+  .modal { background: #fff; border-radius: 16px; width: 100%; max-height: 90vh; overflow: auto; box-shadow: 0 25px 50px rgba(0,0,0,.15); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #fff; border-radius: 16px 16px 0 0; z-index: 1; }
+  .modal-header h3 { font-size: 18px; }
+  .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .modal-close { background: none; border: none; cursor: pointer; padding: 4px; display: flex; }
+  .modal-footer { display: flex; justify-content: space-between; margin-top: 8px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 10px 14px; border-bottom: 2px solid var(--border); background: var(--surface); text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; }
+  td { padding: 8px 14px; border-bottom: 1px solid var(--borderLt); }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover { background: var(--borderLt); }
+
+  /* Schedule grid */
+  .schedule-table th:first-child, .schedule-table td:first-child { position: sticky; left: 0; z-index: 1; }
+  .schedule-table td { vertical-align: top; min-height: 44px; padding: 3px; border-left: 1px solid var(--borderLt); }
+  .schedule-table td.empty-cell { cursor: pointer; }
+  .schedule-table td.empty-cell:hover { background: var(--primaryLtr); }
+  .lesson-chip { background: var(--primaryLtr); border-left: 3px solid var(--primary); border-radius: 6px; padding: 3px 7px; margin-bottom: 2px; cursor: pointer; font-size: 11px; }
+  .lesson-chip:hover { background: var(--primaryLt); }
+  .lesson-chip .name { font-weight: 700; }
+  .lesson-chip .info { color: var(--muted); }
+
+  /* Grid layouts */
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .grid-courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .flex-wrap { display: flex; flex-wrap: wrap; gap: 16px; }
+  .flex-gap { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* Student detail */
+  .detail-data { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  .detail-row { display: flex; gap: 8px; align-items: flex-start; }
+  .detail-label { color: var(--muted); min-width: 100px; flex-shrink: 0; }
+  .detail-note { margin-top: 4px; padding: 8px 12px; border-radius: 8px; background: var(--surface); font-style: italic; color: var(--muted); }
+
+  /* Day chips */
+  .day-chip { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .day-chip.active { background: var(--primaryLt); color: var(--primaryDk); }
+  .day-chip.inactive { background: var(--borderLt); color: var(--muted); }
+
+  /* Dashboard lesson row */
+  .today-lesson { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; background: var(--primaryLtr); }
+  .today-time { font-weight: 700; font-size: 15px; color: var(--primary); min-width: 50px; }
+  .today-info { flex: 1; }
+  .today-name { font-weight: 600; font-size: 14px; }
+  .today-detail { font-size: 12px; color: var(--muted); }
+
+  /* Pending payment row */
+  .pending-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--accentLt); }
+  .pending-name { font-weight: 600; font-size: 13px; }
+  .pending-concept { font-size: 12px; color: var(--muted); }
+  .pending-amount { font-weight: 700; color: #92400e; }
+
+  /* Category chip */
+  .cat-chip { padding: 6px 12px; border-radius: 8px; font-size: 13px; display: inline-flex; gap: 8px; align-items: center; }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); }
+
+  /* Inactive card */
+  .inactive { opacity: 0.55; }
+
+  /* Avatar / Profile photo */
+  .avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primaryLt); flex-shrink: 0; background: var(--primaryLtr); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary); font-size: 18px; overflow: hidden; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-lg { width: 80px; height: 80px; font-size: 28px; border-width: 3px; }
+  .photo-upload { position: relative; cursor: pointer; }
+  .photo-upload input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .photo-upload-overlay { position: absolute; inset: 0; border-radius: 50%; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .2s; }
+  .photo-upload:hover .photo-upload-overlay { opacity: 1; }
+
+  /* Sync indicator */
+  .sync-indicator { position: fixed; top: 12px; right: 12px; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; z-index: 2000; display: none; }
+  .sync-saving { background: var(--accentLt); color: #92400e; display: block; }
+  .sync-ok { background: var(--primaryLt); color: #14532d; display: block; }
+  .sync-error { background: var(--dangerLt); color: #991b1b; display: block; }
+
+  /* Bottom nav (mobile) */
+  .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); z-index: 900; padding: 4px 0; padding-bottom: env(safe-area-inset-bottom, 4px); }
+  .bottom-nav-inner { display: flex; justify-content: space-around; }
+  .bnav-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: none; background: transparent; color: var(--muted); font-size: 10px; font-weight: 600; cursor: pointer; min-width: 56px; }
+  .bnav-btn.active { color: var(--primary); }
+
+  /* Hamburger menu (mobile) */
+  .hamburger { display: none; position: fixed; top: 12px; right: 12px; z-index: 950; width: 40px; height: 40px; border-radius: 10px; background: #fff; border: 1px solid var(--border); align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  .mobile-menu { display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 260px; background: #fff; z-index: 1100; padding: 60px 16px 20px; box-shadow: -4px 0 20px rgba(0,0,0,.15); overflow-y: auto; }
+  .mobile-menu.show { display: block; }
+  .mobile-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 1050; }
+  .mobile-overlay.show { display: block; }
+
+  /* === PUBLIC BOOKING PORTAL === */
+  .booking-app { min-height: 100vh; background: var(--bg); }
+  .booking-header { background: linear-gradient(135deg, var(--primary), var(--primaryDk)); color: #fff; padding: 24px 20px; text-align: center; }
+  .booking-header h1 { font-size: 22px; margin-bottom: 4px; }
+  .booking-header p { opacity: .85; font-size: 14px; }
+  .booking-content { max-width: 600px; margin: 0 auto; padding: 20px; }
+  .booking-day-btn { padding: 12px 16px; border-radius: 10px; border: 2px solid var(--border); background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; transition: all .15s; }
+  .booking-day-btn:hover { border-color: var(--primary); }
+  .booking-day-btn.selected { background: var(--primaryLtr); border-color: var(--primary); color: var(--primaryDk); }
+  .booking-slot { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--border); background: #fff; margin-bottom: 8px; }
+  .booking-slot.taken { opacity: .4; }
+  .booking-slot-time { font-weight: 700; font-size: 16px; color: var(--primary); }
+  .booking-slot-info { font-size: 13px; color: var(--muted); }
+  .booking-confirm { background: #fff; border-radius: 16px; border: 1px solid var(--border); padding: 24px; margin-top: 16px; }
+  .booking-success { text-align: center; padding: 40px 20px; }
+  .booking-success-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--primaryLt); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { padding: 16px; padding-top: 16px; padding-bottom: 80px; }
+    .row2, .row3 { grid-template-columns: 1fr; }
+    .grid-cards, .grid-courts { grid-template-columns: 1fr; }
+    .bottom-nav { display: block; }
+    .hamburger { display: flex; }
+    .app { padding-bottom: 60px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="sync-el" class="sync-indicator"></div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ─── Firebase ───────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyCCpb8JZ0R7t91mJYyd3vQqDwhOhaPyLUk",
+  authDomain: "tennis-coach-f33d1.firebaseapp.com",
+  projectId: "tennis-coach-f33d1",
+  storageBucket: "tennis-coach-f33d1.firebasestorage.app",
+  messagingSenderId: "329775000536",
+  appId: "1:329775000536:web:0ed63d960ac1247f26e0ad"
+};
+
+let db, firestoreReady = false, saveTimeout;
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+  firestoreReady = true;
+} catch(e){ console.warn('Firebase init error:', e); }
+
+function showSync(type, msg){
+  const el=document.getElementById('sync-el');
+  el.className='sync-indicator sync-'+type;
+  el.textContent=msg;
+  if(type==='ok') setTimeout(()=>{el.className='sync-indicator';},2000);
+}
+
+const STORAGE_KEY = 'marce-tennis-coach-data';
+
+function saveData(){
+  const data={students:state.students,courts:state.courts,lessons:state.lessons,payments:state.payments,expenses:state.expenses,reminderMsg:state.reminderMsg,bookings:state.bookings,bookingSlots:state.bookingSlots};
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){}
+  if(firestoreReady){
+    clearTimeout(saveTimeout);
+    saveTimeout=setTimeout(()=>{
+      showSync('saving','Guardando...');
+      db.collection('config').doc('appData').set({...data,updatedAt:new Date().toISOString()})
+        .then(()=>showSync('ok','Guardado'))
+        .catch(e=>{showSync('error','Error al guardar');console.error(e);});
+    }, 1000);
+  }
+}
+
+function loadData(){
+  // Try localStorage first
+  try{
+    const d=JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if(d){
+      if(d.students) state.students=d.students;
+      if(d.courts) state.courts=d.courts;
+      if(d.lessons) state.lessons=d.lessons;
+      if(d.payments) state.payments=d.payments;
+      if(d.expenses) state.expenses=d.expenses;
+      if(d.reminderMsg) state.reminderMsg=d.reminderMsg;
+      if(d.bookings) state.bookings=d.bookings;
+      if(d.bookingSlots) state.bookingSlots=d.bookingSlots;
+    }
+  }catch(e){}
+  // Then try Firestore
+  if(firestoreReady){
+    db.collection('config').doc('appData').get().then(doc=>{
+      if(doc.exists){
+        const d=doc.data();
+        if(d.students) state.students=d.students;
+        if(d.courts) state.courts=d.courts;
+        if(d.lessons) state.lessons=d.lessons;
+        if(d.payments) state.payments=d.payments;
+        if(d.expenses) state.expenses=d.expenses;
+        if(d.reminderMsg) state.reminderMsg=d.reminderMsg;
+        if(d.bookings) state.bookings=d.bookings;
+        if(d.bookingSlots) state.bookingSlots=d.bookingSlots;
+        try{localStorage.setItem(STORAGE_KEY,JSON.stringify(d));}catch(e){}
+        render();
+      }
+    }).catch(e=>console.warn('Firestore load error:',e));
+  }
+}
+
+// ─── State ───────────────────────────────────────────────────
+const ID = () => Math.random().toString(36).slice(2,9);
+const TODAY = new Date().toISOString().split('T')[0];
+const MONTH_NOW = TODAY.slice(0,7);
+const fmt = n => n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+const DAYS_SHORT = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const DAYS_FULL = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const LEVELS = ['Iniciación','Principiante','Intermedio','Avanzado','Competición'];
+const HOURS = Array.from({length:14},(_,i)=>`${(i+7).toString().padStart(2,'0')}:00`);
+const HALF_HOURS = [];
+for(let h=7;h<=20;h++){HALF_HOURS.push(`${h.toString().padStart(2,'0')}:00`);if(h<20)HALF_HOURS.push(`${h.toString().padStart(2,'0')}:30`);}
+const PAY_METHODS = ['Efectivo','Transferencia','Tarjeta','Bizum','MercadoPago','Otro'];
+const EXPENSE_CATS = ['Alquiler cancha','Pelotas','Equipamiento','Transporte','Marketing','Servicios','Impuestos','Otro'];
+
+// SVG icon paths
+const ICON = {
+  home:'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  users:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  cal:'M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2M16 2v4M8 2v4M3 10h18',
+  court:'M4 4h16v16H4zM4 12h16M12 4v16',
+  income:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  expense:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+  bar:'M18 20V10M12 20V4M6 20v-6',
+  plus:'M12 5v14M5 12h14',
+  check:'M20 6L9 17l-5-5',
+  x:'M18 6L6 18M6 6l12 12',
+  search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
+  phone:'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z',
+  mail:'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6',
+  alert:'M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z',
+  map:'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  edit:'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
+  wa:'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z',
+  camera:'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+  bookmark:'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
+  menu:'M3 12h18M3 6h18M3 18h18',
+  link:'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+};
+
+function svg(iconName, size=20, color='currentColor'){
+  const d = ICON[iconName]||'';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+}
+
+// ─── Sample Data ─────────────────────────────────────────────
+let state = {
+  page: 'dashboard',
+  studentDetail: null,
+  mobileMenuOpen: false,
+  students: [
+    {id:'s1',name:'María López',phone:'+5491134567890',email:'maria@email.com',level:'Intermedio',birthDate:'1995-03-15',dni:'30456789',address:'Av. Libertador 1200, CABA',emergencyContact:'Juan López - 1156789012',notes:'Trabaja el revés a dos manos',joinDate:'2025-09-01',active:true,monthlyFee:25000,photo:''},
+    {id:'s2',name:'Carlos Ruiz',phone:'+5491145678901',email:'carlos@email.com',level:'Principiante',birthDate:'2001-07-22',dni:'42345678',address:'Calle Rivadavia 3400, CABA',emergencyContact:'Ana Ruiz - 1167890123',notes:'Clase grupal martes y jueves',joinDate:'2025-11-15',active:true,monthlyFee:18000,photo:''},
+    {id:'s3',name:'Ana García',phone:'+5491156789012',email:'ana@email.com',level:'Avanzado',birthDate:'1988-11-08',dni:'28567890',address:'Bv. Oroño 1500, Rosario',emergencyContact:'Pedro García - 1178901234',notes:'Preparando torneo provincial',joinDate:'2025-06-10',active:true,monthlyFee:35000,photo:''},
+    {id:'s4',name:'Pedro Martín',phone:'+5491167890123',email:'pedro@email.com',level:'Competición',birthDate:'2003-01-30',dni:'44678901',address:'Calle San Martín 800, Córdoba',emergencyContact:'Laura Martín - 1189012345',notes:'3 clases semanales, ranking nacional',joinDate:'2025-03-20',active:true,monthlyFee:50000,photo:''},
+    {id:'s5',name:'Lucía Fernández',phone:'+5491178901234',email:'lucia@email.com',level:'Iniciación',birthDate:'2010-05-12',dni:'50789012',address:'Av. Colón 2200, CABA',emergencyContact:'Roberto Fernández - 1190123456',notes:'Alumna junior, mucho potencial',joinDate:'2026-01-10',active:true,monthlyFee:15000,photo:''},
+  ],
+  courts: [
+    {id:'c1',name:'Cancha 1',surface:'Polvo de ladrillo',covered:false,notes:'Exterior, iluminación LED',active:true},
+    {id:'c2',name:'Cancha 2',surface:'Cemento',covered:true,notes:'Techada, ideal para lluvia',active:true},
+    {id:'c3',name:'Cancha 3',surface:'Sintético',covered:false,notes:'Pared de práctica disponible',active:true},
+  ],
+  lessons: [
+    {id:'l1',studentId:'s1',courtId:'c1',day:1,time:'09:00',duration:60,type:'Individual',recurring:true},
+    {id:'l2',studentId:'s1',courtId:'c2',day:3,time:'09:00',duration:60,type:'Individual',recurring:true},
+    {id:'l3',studentId:'s2',courtId:'c1',day:1,time:'10:00',duration:60,type:'Grupal',recurring:true},
+    {id:'l4',studentId:'s2',courtId:'c1',day:3,time:'10:00',duration:60,type:'Grupal',recurring:true},
+    {id:'l5',studentId:'s3',courtId:'c2',day:2,time:'08:00',duration:90,type:'Individual',recurring:true},
+    {id:'l6',studentId:'s3',courtId:'c1',day:4,time:'08:00',duration:90,type:'Individual',recurring:true},
+    {id:'l7',studentId:'s4',courtId:'c1',day:0,time:'07:00',duration:90,type:'Individual',recurring:true},
+    {id:'l8',studentId:'s4',courtId:'c2',day:2,time:'07:00',duration:90,type:'Individual',recurring:true},
+    {id:'l9',studentId:'s4',courtId:'c1',day:4,time:'07:00',duration:90,type:'Individual',recurring:true},
+    {id:'l10',studentId:'s5',courtId:'c3',day:5,time:'10:00',duration:60,type:'Individual',recurring:true},
+  ],
+  payments: [
+    {id:'p1',studentId:'s1',amount:25000,date:'2026-02-05',concept:'Cuota Febrero',method:'Transferencia',status:'Pagado'},
+    {id:'p2',studentId:'s1',amount:25000,date:'2026-03-01',concept:'Cuota Marzo',method:'Transferencia',status:'Pendiente'},
+    {id:'p3',studentId:'s2',amount:18000,date:'2026-02-03',concept:'Cuota Febrero',method:'Efectivo',status:'Pagado'},
+    {id:'p4',studentId:'s2',amount:18000,date:'2026-03-01',concept:'Cuota Marzo',method:'Efectivo',status:'Pendiente'},
+    {id:'p5',studentId:'s3',amount:35000,date:'2026-02-01',concept:'Cuota Febrero',method:'Tarjeta',status:'Pagado'},
+    {id:'p6',studentId:'s3',amount:35000,date:'2026-03-01',concept:'Cuota Marzo',method:'Tarjeta',status:'Pendiente'},
+    {id:'p7',studentId:'s4',amount:50000,date:'2026-02-01',concept:'Cuota Febrero',method:'Transferencia',status:'Pagado'},
+    {id:'p8',studentId:'s4',amount:50000,date:'2026-03-01',concept:'Cuota Marzo',method:'Transferencia',status:'Pendiente'},
+    {id:'p9',studentId:'s5',amount:15000,date:'2026-02-10',concept:'Cuota Febrero (ingreso tardío)',method:'Bizum',status:'Pagado'},
+    {id:'p10',studentId:'s5',amount:15000,date:'2026-03-01',concept:'Cuota Marzo',method:'MercadoPago',status:'Pendiente'},
+  ],
+  expenses: [
+    {id:'e1',amount:45000,date:'2026-02-01',concept:'Alquiler cancha 1 y 2 - Febrero',category:'Alquiler cancha',notes:''},
+    {id:'e2',amount:8500,date:'2026-02-05',concept:'Tubo x4 pelotas Head (x10)',category:'Pelotas',notes:'Proveedor: DeporShop'},
+    {id:'e3',amount:3200,date:'2026-02-10',concept:'Combustible para traslados',category:'Transporte',notes:''},
+    {id:'e4',amount:5000,date:'2026-02-15',concept:'Publicidad Instagram',category:'Marketing',notes:'Campaña febrero'},
+    {id:'e5',amount:45000,date:'2026-03-01',concept:'Alquiler cancha 1 y 2 - Marzo',category:'Alquiler cancha',notes:''},
+    {id:'e6',amount:12000,date:'2026-02-28',concept:'Monotributo Febrero',category:'Impuestos',notes:''},
+  ],
+  reminderMsg: 'Hola {nombre}, te recuerdo que tenés clase de tenis mañana {dia} a las {hora} ({duracion} min). ¡Te espero! 🎾',
+  bookings: [],
+  bookingSlots: [],
+  // UI state
+  paymentFilter: 'all',
+  paymentMonth: MONTH_NOW,
+  expenseMonth: MONTH_NOW,
+  reportMonth: MONTH_NOW,
+  searchStudents: '',
+  bookingSelectedDay: null,
+  bookingStep: 'day', // day, slots, confirm, success
+  bookingForm: { name:'', phone:'', slotId:'' },
+};
+
+// ─── WhatsApp ────────────────────────────────────────────────
+function waLink(phone, msg=''){
+  const clean = phone.replace(/[^0-9]/g,'');
+  return `https://wa.me/${clean}${msg?'?text='+encodeURIComponent(msg):''}`;
+}
+
+// ─── Avatar helper ──────────────────────────────────────────
+function avatarHTML(student, size=''){
+  const cls = size==='lg' ? 'avatar avatar-lg' : 'avatar';
+  if(student.photo){
+    return `<div class="${cls}"><img src="${student.photo}" alt="${student.name}"></div>`;
+  }
+  const initials = student.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  return `<div class="${cls}">${initials}</div>`;
+}
+
+function handlePhotoUpload(studentId, inputEl){
+  const file = inputEl.files[0];
+  if(!file) return;
+  // Resize to max 150x150 to keep data small
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const img = new Image();
+    img.onload = function(){
+      const canvas = document.createElement('canvas');
+      const MAX = 150;
+      let w=img.width, h=img.height;
+      if(w>h){ h=Math.round(h*MAX/w); w=MAX; }
+      else { w=Math.round(w*MAX/h); h=MAX; }
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+      state.students = state.students.map(s=>s.id===studentId?{...s,photo:dataUrl}:s);
+      saveData();
+      render();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── Modal system ────────────────────────────────────────────
+let currentModal = null;
+
+function openModal(title, contentFn, width=540){
+  currentModal = { title, contentFn, width };
+  render();
+}
+function closeModal(){
+  currentModal = null;
+  saveData();
+  render();
+}
+
+function renderModal(){
+  if(!currentModal) return '';
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal" style="max-width:${currentModal.width}px">
+        <div class="modal-header">
+          <h3>${currentModal.title}</h3>
+          <button class="modal-close" onclick="closeModal()">${svg('x',20,'var(--muted)')}</button>
+        </div>
+        <div class="modal-body">
+          ${currentModal.contentFn()}
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── Helpers ────────────────────────────────────────────────
+function findStudent(id){ return state.students.find(s=>s.id===id); }
+function findCourt(id){ return state.courts.find(c=>c.id===id); }
+
+function stat(iconName,label,value,sub,bg){
+  const isColor=bg&&bg!=='var(--primaryLtr)';
+  return `<div class="card stat"><div class="stat-inner">
+    <div class="stat-icon" style="background:${bg||'var(--primaryLtr)'}">
+      ${svg(iconName,20,isColor?'#fff':'var(--primary)')}
+    </div>
+    <div style="min-width:0"><div class="stat-label">${label}</div><div class="stat-value">${value}</div>${sub?`<div class="stat-sub">${sub}</div>`:''}</div>
+  </div></div>`;
+}
+
+// ─── DASHBOARD ──────────────────────────────────────────────
+function renderDashboard(){
+  const active = state.students.filter(s=>s.active).length;
+  const pending = state.payments.filter(p=>p.status==='Pendiente');
+  const totalPending = pending.reduce((a,p)=>a+p.amount,0);
+  const paidMonth = state.payments.filter(p=>p.status==='Pagado'&&p.date.startsWith(MONTH_NOW)).reduce((a,p)=>a+p.amount,0);
+  const expMonth = state.expenses.filter(e=>e.date.startsWith(MONTH_NOW)).reduce((a,e)=>a+e.amount,0);
+  const balance = paidMonth - expMonth;
+  const todayIdx = (()=>{const d=new Date().getDay();return d===0?6:d-1;})();
+  const todayLessons = state.lessons.filter(l=>l.day===todayIdx).sort((a,b)=>a.time.localeCompare(b.time));
+  const bookingLink = window.location.origin + window.location.pathname + '?reservar=1';
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:24px">Buenos días, Marce 🎾</h2>
+        <p style="margin:0;color:var(--muted)">${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-sm btn-secondary" onclick="copyBookingLink()" title="Copiar link de reservas">${svg('link',14)} Link reservas</button>
+      </div>
+    </div>
+    <div class="stats" style="margin-bottom:20px">
+      ${stat('users','Alumnos activos',active)}
+      ${stat('cal','Clases/semana',state.lessons.length)}
+      ${stat('alert','Pendiente cobro','$'+fmt(totalPending),pending.length+' cuotas',totalPending>0?'var(--accent)':'var(--primaryLtr)')}
+      ${stat('bar','Balance del mes','$'+fmt(balance),'Ingresos $'+fmt(paidMonth)+' – Gastos $'+fmt(expMonth),balance>=0?'var(--primary)':'var(--danger)')}
+    </div>
+    ${state.bookings.length>0?`
+    <div class="card" style="margin-bottom:16px;border-color:var(--accent)">
+      <h3 style="margin:0 0 12px;font-size:16px">📋 Reservas pendientes (${state.bookings.filter(b=>b.status==='pending').length})</h3>
+      ${state.bookings.filter(b=>b.status==='pending').slice(0,5).map(b=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:8px;background:var(--accentLt);margin-bottom:6px">
+          <div>
+            <div style="font-weight:600;font-size:13px">${b.name} — ${DAYS_FULL[b.day]} ${b.time}</div>
+            <div style="font-size:12px;color:var(--muted)">${b.phone} · ${b.courtName||''}</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sm btn-primary" onclick="approveBooking('${b.id}')">${svg('check',14,'#fff')} Aprobar</button>
+            <button class="btn btn-sm btn-danger" onclick="rejectBooking('${b.id}')">${svg('x',14,'#fff')}</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`:''}
+    <div class="flex-wrap">
+      <div class="card" style="flex:2;min-width:300px">
+        <h3 style="margin:0 0 16px;font-size:16px">Clases de hoy — ${DAYS_FULL[todayIdx]}</h3>
+        ${todayLessons.length===0?'<p style="color:var(--muted);margin:0">No hay clases hoy.</p>':
+          todayLessons.map(l=>{
+            const st=findStudent(l.studentId);
+            return `<div class="today-lesson" style="margin-bottom:8px">
+              ${st?avatarHTML(st):''}
+              <div class="today-time">${l.time}</div>
+              <div class="today-info"><div class="today-name">${st?.name||'—'}</div><div class="today-detail">${l.duration} min · ${l.type}</div></div>
+              <span class="badge badge-default">${st?.level||''}</span>
+              ${st?.phone?`<a href="${waLink(st.phone)}" target="_blank" title="WhatsApp">${svg('wa',20,'#25D366')}</a>`:''}
+            </div>`;
+          }).join('')}
+      </div>
+      <div class="card" style="flex:1;min-width:260px">
+        <h3 style="margin:0 0 16px;font-size:16px">Cuotas pendientes</h3>
+        ${pending.length===0?'<p style="color:var(--muted);margin:0">¡Todo al día!</p>':
+          pending.map(p=>{
+            const st=findStudent(p.studentId);
+            return `<div class="pending-row" style="margin-bottom:8px">
+              <div><div class="pending-name">${st?.name||''}</div><div class="pending-concept">${p.concept}</div></div>
+              <div class="pending-amount">$${fmt(p.amount)}</div>
+            </div>`;
+          }).join('')}
+      </div>
+    </div>`;
+}
+
+function copyBookingLink(){
+  const link = window.location.origin + window.location.pathname + '?reservar=1';
+  navigator.clipboard.writeText(link).then(()=>{
+    alert('Link copiado: ' + link + '\n\nCompartilo con tus alumnos para que puedan reservar clases.');
+  }).catch(()=>{
+    prompt('Copiá este link para tus alumnos:', link);
+  });
+}
+
+function approveBooking(id){
+  const b = state.bookings.find(x=>x.id===id);
+  if(!b) return;
+  b.status='approved';
+  // Add as lesson
+  const court = state.courts.find(c=>c.active);
+  state.lessons.push({id:ID(),studentId:'',courtId:court?.id||'',day:b.day,time:b.time,duration:60,type:'Individual',recurring:false,bookingName:b.name,bookingPhone:b.phone});
+  saveData();
+  render();
+  if(b.phone) window.open(waLink(b.phone,`Hola ${b.name}, tu reserva para el ${DAYS_FULL[b.day]} a las ${b.time} fue confirmada. ¡Te espero! 🎾`),'_blank');
+}
+
+function rejectBooking(id){
+  state.bookings = state.bookings.map(b=>b.id===id?{...b,status:'rejected'}:b);
+  saveData();
+  render();
+}
+
+// ─── STUDENTS ────────────────────────────────────────────────
+function renderStudents(){
+  if(state.studentDetail) return renderStudentDetail();
+
+  const q = state.searchStudents.toLowerCase();
+  const filtered = state.students.filter(s=>s.name.toLowerCase().includes(q)||s.level.toLowerCase().includes(q)||(s.phone||'').includes(q));
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <h2 style="margin:0;font-size:22px">Alumnos (${state.students.filter(s=>s.active).length} activos)</h2>
+      <div style="display:flex;gap:10px">
+        <input class="form-input" placeholder="Buscar alumno..." value="${state.searchStudents}" oninput="state.searchStudents=this.value;render()" style="width:220px">
+        <button class="btn btn-md btn-primary" onclick="openStudentModal()">${svg('plus',16,'#fff')} Nuevo</button>
+      </div>
+    </div>
+    ${filtered.length===0?'<div class="empty-state">No hay alumnos que mostrar</div>':`
+    <div class="grid-cards">
+      ${filtered.map(s=>{
+        const lc=state.lessons.filter(l=>l.studentId===s.id).length;
+        const pend=state.payments.filter(p=>p.studentId===s.id&&p.status==='Pendiente').reduce((a,p)=>a+p.amount,0);
+        return `<div class="card clickable ${s.active?'':'inactive'}" onclick="state.studentDetail='${s.id}';render()">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            ${avatarHTML(s)}
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div>
+                  <div style="font-size:16px;font-weight:700">${s.name}</div>
+                  <div style="font-size:13px;color:var(--muted);margin-top:2px">${lc} clase${lc!==1?'s':''}/sem · $${fmt(s.monthlyFee||0)}/mes</div>
+                </div>
+                <div style="display:flex;gap:6px">
+                  <span class="badge badge-default">${s.level}</span>
+                  ${!s.active?'<span class="badge badge-muted">Inactivo</span>':''}
+                </div>
+              </div>
+              <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+                <div style="font-size:13px;color:var(--muted)">${s.phone?svg('phone',13)+' '+s.phone.slice(-8):''}</div>
+                <div style="display:flex;gap:6px;align-items:center">
+                  ${pend>0?`<span class="badge badge-warning">Debe $${fmt(pend)}</span>`:''}
+                  ${s.phone?`<a href="${waLink(s.phone)}" target="_blank" onclick="event.stopPropagation()" style="color:#25D366;display:flex">${svg('wa',18,'#25D366')}</a>`:''}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`}`;
+}
+
+function renderStudentDetail(){
+  const st = findStudent(state.studentDetail);
+  if(!st){state.studentDetail=null;return renderStudents();}
+  const stLessons = state.lessons.filter(l=>l.studentId===st.id);
+  const stPayments = state.payments.filter(p=>p.studentId===st.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const totalPaid = stPayments.filter(p=>p.status==='Pagado').reduce((a,p)=>a+p.amount,0);
+  const totalPending = stPayments.filter(p=>p.status==='Pendiente').reduce((a,p)=>a+p.amount,0);
+
+  return `
+    <button class="btn btn-md btn-ghost" onclick="state.studentDetail=null;render()" style="color:var(--primary);margin-bottom:12px">← Volver a alumnos</button>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="photo-upload" style="position:relative">
+          ${avatarHTML(st,'lg')}
+          <div class="photo-upload-overlay">${svg('camera',24,'#fff')}</div>
+          <input type="file" accept="image/*" onchange="handlePhotoUpload('${st.id}',this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;border-radius:50%">
+        </div>
+        <div>
+          <h2 style="margin:0 0 4px;font-size:22px">${st.name}</h2>
+          <div style="display:flex;gap:8px"><span class="badge badge-default">${st.level}</span>${!st.active?'<span class="badge badge-muted">Inactivo</span>':''}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        ${st.phone?`<button class="btn btn-sm btn-wa" onclick="window.open('${waLink(st.phone,'Hola '+st.name.split(' ')[0]+', te escribo por las clases de tenis.')}','_blank')">${svg('wa',16,'#fff')} WhatsApp</button>`:''}
+        <button class="btn btn-sm btn-secondary" onclick="openStudentModal('${st.id}')">${svg('edit',14)} Editar</button>
+      </div>
+    </div>
+
+    <div class="flex-wrap" style="margin-bottom:16px">
+      <div class="card" style="flex:1;min-width:280px">
+        <h4 style="margin:0 0 12px;font-size:15px;color:var(--muted)">Datos personales</h4>
+        <div class="detail-data">
+          ${st.phone?`<div class="detail-row">${svg('phone',16,'var(--muted)')}<span>${st.phone}</span></div>`:''}
+          ${st.email?`<div class="detail-row">${svg('mail',16,'var(--muted)')}<span>${st.email}</span></div>`:''}
+          ${st.birthDate?`<div class="detail-row"><span class="detail-label">Nacimiento:</span><span>${st.birthDate}</span></div>`:''}
+          ${st.dni?`<div class="detail-row"><span class="detail-label">DNI:</span><span>${st.dni}</span></div>`:''}
+          ${st.address?`<div class="detail-row">${svg('map',16,'var(--muted)')}<span>${st.address}</span></div>`:''}
+          ${st.emergencyContact?`<div class="detail-row"><span class="detail-label">Emergencia:</span><span>${st.emergencyContact}</span></div>`:''}
+          <div class="detail-row"><span class="detail-label">Alta:</span><span>${st.joinDate}</span></div>
+          <div class="detail-row"><span class="detail-label">Cuota mensual:</span><span style="font-weight:700">$${fmt(st.monthlyFee||0)}</span></div>
+          ${st.notes?`<div class="detail-note">"${st.notes}"</div>`:''}
+        </div>
+      </div>
+      <div style="flex:1;min-width:280px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;gap:12px">
+          ${stat('cal','Clases/semana',stLessons.length)}
+          ${stat('check','Pagado','$'+fmt(totalPaid))}
+        </div>
+        ${totalPending>0?stat('alert','Pendiente','$'+fmt(totalPending),'','var(--accent)'):''}
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h4 style="margin:0 0 12px;font-size:15px">Horario de clases</h4>
+      ${stLessons.length===0?'<p style="color:var(--muted);margin:0">Sin clases asignadas.</p>':`
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${stLessons.sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time)).map(l=>
+          `<div style="padding:8px 14px;border-radius:8px;background:var(--primaryLtr);font-size:13px">
+            <span style="font-weight:700">${DAYS_FULL[l.day]}</span> ${l.time} · ${l.duration}min · ${l.type}
+          </div>`
+        ).join('')}
+      </div>`}
+    </div>
+
+    <div class="card">
+      <h4 style="margin:0 0 12px;font-size:15px">Historial de pagos</h4>
+      ${stPayments.length===0?'<p style="color:var(--muted);margin:0">Sin pagos registrados.</p>':`
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th>Importe</th><th>Estado</th></tr></thead>
+          <tbody>
+            ${stPayments.map(p=>`<tr>
+              <td>${p.date}</td><td>${p.concept}</td><td>${p.method}</td>
+              <td style="font-weight:700">$${fmt(p.amount)}</td>
+              <td><span class="badge badge-${p.status==='Pagado'?'success':'warning'}">${p.status}</span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`}
+    </div>`;
+}
+
+function openStudentModal(editId){
+  let f;
+  if(editId){
+    const s=findStudent(editId);
+    f={...s};
+  } else {
+    f={name:'',phone:'',email:'',level:'Principiante',birthDate:'',dni:'',address:'',emergencyContact:'',notes:'',joinDate:TODAY,active:true,monthlyFee:'',photo:''};
+  }
+  openModal(editId?'Editar Alumno':'Nuevo Alumno', ()=>`
+    <div class="form-group"><label class="form-label">Nombre completo *</label><input class="form-input" id="f-name" value="${f.name}" placeholder="Juan Pérez"></div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Teléfono (con cód. país)</label><input class="form-input" id="f-phone" value="${f.phone}" placeholder="+5491112345678"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="f-email" value="${f.email}"></div>
+    </div>
+    <div class="row3">
+      <div class="form-group"><label class="form-label">Nivel</label><select class="form-select" id="f-level">${LEVELS.map(l=>`<option ${l===f.level?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Fecha nacimiento</label><input class="form-input" type="date" id="f-birth" value="${f.birthDate||''}"></div>
+      <div class="form-group"><label class="form-label">DNI</label><input class="form-input" id="f-dni" value="${f.dni||''}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Dirección</label><input class="form-input" id="f-address" value="${f.address||''}"></div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Contacto emergencia</label><input class="form-input" id="f-emergency" value="${f.emergencyContact||''}" placeholder="Nombre - Teléfono"></div>
+      <div class="form-group"><label class="form-label">Cuota mensual ($)</label><input class="form-input" type="number" id="f-fee" value="${f.monthlyFee||''}"></div>
+    </div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Estado</label><select class="form-select" id="f-active"><option value="true" ${f.active?'selected':''}>Activo</option><option value="false" ${!f.active?'selected':''}>Inactivo</option></select></div>
+      <div class="form-group"><label class="form-label">Fecha alta</label><input class="form-input" type="date" id="f-join" value="${f.joinDate||TODAY}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Notas</label><textarea class="form-textarea" id="f-notes" placeholder="Observaciones, objetivos...">${f.notes||''}</textarea></div>
+    <div class="modal-footer">
+      <div style="display:flex;gap:8px">
+        ${editId?`<button class="btn btn-md btn-secondary" onclick="toggleStudent('${editId}')">
+          ${f.active?'Desactivar':'Activar'}
+        </button>
+        <button class="btn btn-md btn-danger" onclick="deleteStudent('${editId}')">Eliminar</button>`:''}
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-md btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-md btn-primary" onclick="saveStudent('${editId||''}')">Guardar</button>
+      </div>
+    </div>
+  `, 600);
+}
+
+function saveStudent(editId){
+  const data = {
+    name: document.getElementById('f-name').value,
+    phone: document.getElementById('f-phone').value,
+    email: document.getElementById('f-email').value,
+    level: document.getElementById('f-level').value,
+    birthDate: document.getElementById('f-birth').value,
+    dni: document.getElementById('f-dni').value,
+    address: document.getElementById('f-address').value,
+    emergencyContact: document.getElementById('f-emergency').value,
+    monthlyFee: parseFloat(document.getElementById('f-fee').value)||0,
+    active: document.getElementById('f-active').value==='true',
+    joinDate: document.getElementById('f-join').value||TODAY,
+    notes: document.getElementById('f-notes').value,
+  };
+  if(!data.name.trim()) return;
+  if(editId){
+    state.students = state.students.map(s=>s.id===editId?{...s,...data}:s);
+  } else {
+    state.students.push({...data, id:ID(), photo:''});
+  }
+  closeModal();
+}
+function toggleStudent(id){ state.students=state.students.map(s=>s.id===id?{...s,active:!s.active}:s); closeModal(); }
+function deleteStudent(id){ state.students=state.students.filter(s=>s.id!==id); state.studentDetail=null; closeModal(); }
+
+// ─── COURTS ──────────────────────────────────────────────────
+function renderCourts(){
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="margin:0;font-size:22px">Canchas</h2>
+      <button class="btn btn-md btn-primary" onclick="openCourtModal()">${svg('plus',16,'#fff')} Nueva cancha</button>
+    </div>
+    <div class="grid-courts">
+      ${state.courts.map(c=>{
+        const cl=state.lessons.filter(l=>l.courtId===c.id);
+        return `<div class="card clickable ${c.active?'':'inactive'}" onclick="openCourtModal('${c.id}')">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:16px;font-weight:700">${c.name}</div>
+              <div style="font-size:13px;color:var(--muted);margin-top:2px">${c.surface}${c.covered?' · Techada':' · Descubierta'}</div>
+            </div>
+            <span class="badge badge-${c.active?'default':'muted'}">${c.active?'Activa':'Inactiva'}</span>
+          </div>
+          ${c.notes?`<div style="margin-top:8px;font-size:13px;color:var(--muted)">${c.notes}</div>`:''}
+          <div style="margin-top:12px;font-size:13px;font-weight:600;color:var(--primary)">${cl.length} clases/semana</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">
+            ${DAYS_SHORT.map((d,i)=>`<span class="day-chip ${cl.some(l=>l.day===i)?'active':'inactive'}">${d}</span>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function openCourtModal(editId){
+  let f = editId ? {...findCourt(editId)} : {name:'',surface:'Polvo de ladrillo',covered:false,notes:'',active:true};
+  openModal(editId?'Editar Cancha':'Nueva Cancha',()=>`
+    <div class="form-group"><label class="form-label">Nombre *</label><input class="form-input" id="fc-name" value="${f.name}" placeholder="Cancha A"></div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Superficie</label><select class="form-select" id="fc-surface">
+        ${['Polvo de ladrillo','Cemento','Sintético','Césped','Carpet'].map(s=>`<option ${s===f.surface?'selected':''}>${s}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label class="form-label">Cubierta</label><select class="form-select" id="fc-covered">
+        <option value="false" ${!f.covered?'selected':''}>Descubierta</option><option value="true" ${f.covered?'selected':''}>Techada</option>
+      </select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Notas</label><textarea class="form-textarea" id="fc-notes">${f.notes||''}</textarea></div>
+    <div class="modal-footer">
+      ${editId?`<button class="btn btn-md btn-danger" onclick="state.courts=state.courts.filter(c=>c.id!=='${editId}');closeModal()">Eliminar</button>`:'<div></div>'}
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-md btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-md btn-primary" onclick="saveCourt('${editId||''}')">Guardar</button>
+      </div>
+    </div>
+  `, 440);
+}
+
+function saveCourt(editId){
+  const d={name:document.getElementById('fc-name').value,surface:document.getElementById('fc-surface').value,covered:document.getElementById('fc-covered').value==='true',notes:document.getElementById('fc-notes').value,active:true};
+  if(!d.name.trim())return;
+  if(editId) state.courts=state.courts.map(c=>c.id===editId?{...c,...d}:c);
+  else state.courts.push({...d,id:ID()});
+  closeModal();
+}
+
+// ─── SCHEDULE ────────────────────────────────────────────────
+function renderSchedule(){
+  const grid={};
+  HOURS.forEach(h=>{grid[h]=Array(7).fill(null).map(()=>[]);});
+  state.lessons.forEach(l=>{if(grid[l.time]?.[l.day])grid[l.time][l.day].push(l);});
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="margin:0;font-size:22px">Horario semanal</h2>
+      <button class="btn btn-md btn-primary" onclick="openLessonModal()">${svg('plus',16,'#fff')} Nueva clase</button>
+    </div>
+    <div class="card" style="padding:0;overflow:auto">
+      <table class="schedule-table" style="min-width:750px">
+        <thead><tr>
+          <th style="width:60px;background:var(--surface)">Hora</th>
+          ${DAYS_SHORT.map(d=>`<th style="text-align:center;min-width:95px;background:var(--surface)">${d}</th>`).join('')}
+        </tr></thead>
+        <tbody>
+          ${HOURS.map(h=>`<tr>
+            <td style="font-weight:600;color:var(--muted);background:var(--surface);padding:6px 14px">${h}</td>
+            ${grid[h].map((cell,di)=>`<td class="${cell.length===0?'empty-cell':''}" onclick="${cell.length===0?`openLessonModal(null,${di},'${h}')`:''}" >
+              ${cell.map(l=>{
+                const st=findStudent(l.studentId);
+                const ct=findCourt(l.courtId);
+                const name = st?.name?.split(' ')[0] || l.bookingName || '—';
+                return `<div class="lesson-chip" onclick="event.stopPropagation();openLessonModal('${l.id}')">
+                  <div class="name">${name}</div>
+                  <div class="info">${l.duration}m · ${ct?.name||''}</div>
+                </div>`;
+              }).join('')}
+            </td>`).join('')}
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function openLessonModal(editId, day, time){
+  const activeSt=state.students.filter(s=>s.active);
+  const activeCt=state.courts.filter(c=>c.active);
+  let f;
+  if(editId){
+    const l=state.lessons.find(l=>l.id===editId);
+    f={...l};
+  } else {
+    f={studentId:activeSt[0]?.id||'',courtId:activeCt[0]?.id||'',day:day??0,time:time||'09:00',duration:60,type:'Individual',recurring:true};
+  }
+  openModal(editId?'Editar Clase':'Nueva Clase',()=>`
+    <div class="form-group"><label class="form-label">Alumno *</label><select class="form-select" id="fl-student">
+      ${activeSt.map(s=>`<option value="${s.id}" ${s.id===f.studentId?'selected':''}>${s.name}</option>`).join('')}
+    </select></div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Día</label><select class="form-select" id="fl-day">
+        ${DAYS_SHORT.map((d,i)=>`<option value="${i}" ${i===f.day?'selected':''}>${DAYS_FULL[i]}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label class="form-label">Hora</label><select class="form-select" id="fl-time">
+        ${HALF_HOURS.map(h=>`<option ${h===f.time?'selected':''}>${h}</option>`).join('')}
+      </select></div>
+    </div>
+    <div class="row3">
+      <div class="form-group"><label class="form-label">Duración</label><select class="form-select" id="fl-dur">
+        ${[{v:30,l:'30 min'},{v:60,l:'60 min'},{v:90,l:'90 min'},{v:120,l:'120 min'}].map(o=>`<option value="${o.v}" ${o.v===f.duration?'selected':''}>${o.l}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label class="form-label">Cancha</label><select class="form-select" id="fl-court">
+        ${activeCt.map(c=>`<option value="${c.id}" ${c.id===f.courtId?'selected':''}>${c.name}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label class="form-label">Tipo</label><select class="form-select" id="fl-type">
+        ${['Individual','Pareja','Grupal'].map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}
+      </select></div>
+    </div>
+    <div class="modal-footer">
+      ${editId?`<button class="btn btn-md btn-danger" onclick="state.lessons=state.lessons.filter(l=>l.id!=='${editId}');closeModal()">Eliminar</button>`:'<div></div>'}
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-md btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-md btn-primary" onclick="saveLesson('${editId||''}')">Guardar</button>
+      </div>
+    </div>
+  `);
+}
+
+function saveLesson(editId){
+  const d={
+    studentId:document.getElementById('fl-student').value,
+    day:parseInt(document.getElementById('fl-day').value),
+    time:document.getElementById('fl-time').value,
+    duration:parseInt(document.getElementById('fl-dur').value),
+    courtId:document.getElementById('fl-court').value,
+    type:document.getElementById('fl-type').value,
+    recurring:true
+  };
+  if(!d.studentId)return;
+  if(editId) state.lessons=state.lessons.map(l=>l.id===editId?{...l,...d}:l);
+  else state.lessons.push({...d,id:ID()});
+  closeModal();
+}
+
+// ─── PAYMENTS ────────────────────────────────────────────────
+function renderPayments(){
+  const f=state.paymentFilter;
+  const m=state.paymentMonth;
+  const filtered=state.payments.filter(p=>(f==='all'||p.status===f)&&(!m||p.date.startsWith(m))).sort((a,b)=>b.date.localeCompare(a.date));
+  const totalPaid=filtered.filter(p=>p.status==='Pagado').reduce((a,p)=>a+p.amount,0);
+  const totalPending=filtered.filter(p=>p.status==='Pendiente').reduce((a,p)=>a+p.amount,0);
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <h2 style="margin:0;font-size:22px">Ingresos (Cuotas)</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm btn-blue" onclick="generatePending()">Generar cuotas del mes</button>
+        <button class="btn btn-md btn-primary" onclick="openPaymentModal()">${svg('plus',16,'#fff')} Registrar pago</button>
+      </div>
+    </div>
+    <div class="stats" style="margin-bottom:16px">
+      ${stat('check','Cobrado','$'+fmt(totalPaid))}
+      ${stat('alert','Pendiente','$'+fmt(totalPending),'',totalPending>0?'var(--accent)':'var(--primaryLtr)')}
+    </div>
+    <div class="flex-gap" style="margin-bottom:16px">
+      ${['all','Pendiente','Pagado'].map(v=>`<button class="btn btn-sm ${f===v?'btn-primary':'btn-secondary'}" onclick="state.paymentFilter='${v}';render()">${v==='all'?'Todos':v==='Pendiente'?'Pendientes':'Pagados'}</button>`).join('')}
+      <input class="form-input" type="month" value="${m}" onchange="state.paymentMonth=this.value;render()" style="width:160px;margin-left:8px">
+    </div>
+    ${filtered.length===0?'<div class="empty-state">Sin pagos para mostrar</div>':`
+    <div class="card" style="padding:0;overflow:auto">
+      <table style="min-width:700px">
+        <thead><tr><th>Fecha</th><th>Alumno</th><th>Concepto</th><th>Método</th><th>Importe</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+          ${filtered.map(p=>{
+            const st=findStudent(p.studentId);
+            return `<tr class="clickable" onclick="openPaymentModal('${p.id}')">
+              <td>${p.date}</td>
+              <td style="font-weight:600">${st?.name||'—'}</td>
+              <td style="color:var(--muted)">${p.concept}</td>
+              <td>${p.method}</td>
+              <td style="font-weight:700">$${fmt(p.amount)}</td>
+              <td><span class="badge badge-${p.status==='Pagado'?'success':'warning'}">${p.status}</span></td>
+              <td onclick="event.stopPropagation()">
+                ${p.status==='Pendiente'?`
+                  <button class="btn btn-sm btn-ghost" onclick="markPaid('${p.id}')" style="color:var(--primary)">${svg('check',14,'var(--primary)')} Cobrar</button>
+                  ${st?.phone?`<button class="btn btn-sm btn-ghost" onclick="sendReminder('${p.id}')" style="color:#25D366">${svg('wa',14,'#25D366')}</button>`:''}
+                `:''}
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`}`;
+}
+
+function markPaid(id){ state.payments=state.payments.map(p=>p.id===id?{...p,status:'Pagado',date:TODAY}:p); saveData(); render(); }
+function sendReminder(id){
+  const p=state.payments.find(p=>p.id===id);
+  const st=findStudent(p.studentId);
+  if(st?.phone) window.open(waLink(st.phone,`Hola ${st.name.split(' ')[0]}, te recuerdo que tenés pendiente el pago de "${p.concept}" por $${fmt(p.amount)}. ¡Gracias!`),'_blank');
+}
+function generatePending(){
+  const month=new Date();
+  const ms=month.toISOString().slice(0,7);
+  const mn=month.toLocaleString('es-ES',{month:'long'});
+  state.students.filter(s=>s.active&&s.monthlyFee>0).forEach(s=>{
+    if(!state.payments.some(p=>p.studentId===s.id&&p.date.startsWith(ms))){
+      state.payments.push({id:ID(),studentId:s.id,amount:s.monthlyFee,date:`${ms}-01`,concept:`Cuota ${mn.charAt(0).toUpperCase()+mn.slice(1)}`,method:'Efectivo',status:'Pendiente'});
+    }
+  });
+  saveData();
+  render();
+}
+
+function openPaymentModal(editId){
+  let f;
+  if(editId){f={...state.payments.find(p=>p.id===editId)};}
+  else{f={studentId:state.students[0]?.id||'',amount:'',date:TODAY,concept:'',method:'Efectivo',status:'Pendiente'};}
+  openModal(editId?'Editar Pago':'Registrar Pago',()=>`
+    <div class="form-group"><label class="form-label">Alumno *</label><select class="form-select" id="fp-student">
+      ${state.students.map(s=>`<option value="${s.id}" ${s.id===f.studentId?'selected':''}>${s.name}</option>`).join('')}
+    </select></div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Importe ($) *</label><input class="form-input" type="number" id="fp-amount" value="${f.amount}"></div>
+      <div class="form-group"><label class="form-label">Fecha</label><input class="form-input" type="date" id="fp-date" value="${f.date}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Concepto</label><input class="form-input" id="fp-concept" value="${f.concept}" placeholder="Cuota Marzo, Clase extra..."></div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Método</label><select class="form-select" id="fp-method">
+        ${PAY_METHODS.map(m=>`<option ${m===f.method?'selected':''}>${m}</option>`).join('')}
+      </select></div>
+      <div class="form-group"><label class="form-label">Estado</label><select class="form-select" id="fp-status">
+        <option ${f.status==='Pendiente'?'selected':''}>Pendiente</option><option ${f.status==='Pagado'?'selected':''}>Pagado</option>
+      </select></div>
+    </div>
+    <div class="modal-footer">
+      ${editId?`<button class="btn btn-md btn-danger" onclick="state.payments=state.payments.filter(p=>p.id!=='${editId}');closeModal()">Eliminar</button>`:'<div></div>'}
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-md btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-md btn-primary" onclick="savePayment('${editId||''}')">Guardar</button>
+      </div>
+    </div>
+  `);
+}
+
+function savePayment(editId){
+  const d={
+    studentId:document.getElementById('fp-student').value,
+    amount:parseFloat(document.getElementById('fp-amount').value)||0,
+    date:document.getElementById('fp-date').value,
+    concept:document.getElementById('fp-concept').value,
+    method:document.getElementById('fp-method').value,
+    status:document.getElementById('fp-status').value,
+  };
+  if(!d.studentId||!d.amount)return;
+  if(editId) state.payments=state.payments.map(p=>p.id===editId?{...p,...d}:p);
+  else state.payments.push({...d,id:ID()});
+  closeModal();
+}
+
+// ─── EXPENSES ────────────────────────────────────────────────
+function renderExpenses(){
+  const m=state.expenseMonth;
+  const filtered=state.expenses.filter(e=>!m||e.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));
+  const total=filtered.reduce((a,e)=>a+e.amount,0);
+  const byCategory={};
+  filtered.forEach(e=>{byCategory[e.category]=(byCategory[e.category]||0)+e.amount;});
+  const cats=Object.entries(byCategory).sort((a,b)=>b[1]-a[1]);
+  const catColors=['#16a34a','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316'];
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <h2 style="margin:0;font-size:22px">Gastos</h2>
+      <button class="btn btn-md btn-primary" onclick="openExpenseModal()">${svg('plus',16,'#fff')} Registrar gasto</button>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
+      ${stat('expense','Total gastos','$'+fmt(total),'','var(--danger)')}
+      <div class="form-group"><label class="form-label">Filtrar mes</label><input class="form-input" type="month" value="${m}" onchange="state.expenseMonth=this.value;render()" style="width:160px"></div>
+    </div>
+    ${cats.length>0?`<div class="card" style="margin-bottom:16px">
+      <h4 style="margin:0 0 12px;font-size:15px">Distribución por categoría</h4>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${cats.map(([cat,amt],i)=>`<div class="cat-chip" style="background:${catColors[i%catColors.length]}15;border:1px solid ${catColors[i%catColors.length]}30">
+          <span style="font-weight:700;color:${catColors[i%catColors.length]}">${cat}</span>
+          <span style="font-weight:600">$${fmt(amt)}</span>
+          <span style="color:var(--muted)">(${total>0?Math.round(amt/total*100):0}%)</span>
+        </div>`).join('')}
+      </div>
+    </div>`:''}
+    ${filtered.length===0?'<div class="empty-state">Sin gastos registrados</div>':`
+    <div class="card" style="padding:0;overflow:auto">
+      <table style="min-width:600px">
+        <thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Importe</th><th>Notas</th></tr></thead>
+        <tbody>
+          ${filtered.map(e=>`<tr class="clickable" onclick="openExpenseModal('${e.id}')">
+            <td>${e.date}</td><td style="font-weight:600">${e.concept}</td>
+            <td><span class="badge badge-blue">${e.category}</span></td>
+            <td style="font-weight:700;color:var(--danger)">$${fmt(e.amount)}</td>
+            <td style="color:var(--muted)">${e.notes||''}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`}`;
+}
+
+function openExpenseModal(editId){
+  let f;
+  if(editId){f={...state.expenses.find(e=>e.id===editId)};}
+  else{f={amount:'',date:TODAY,concept:'',category:EXPENSE_CATS[0],notes:''};}
+  openModal(editId?'Editar Gasto':'Registrar Gasto',()=>`
+    <div class="form-group"><label class="form-label">Concepto *</label><input class="form-input" id="fe-concept" value="${f.concept}" placeholder="Descripción del gasto"></div>
+    <div class="row2">
+      <div class="form-group"><label class="form-label">Importe ($) *</label><input class="form-input" type="number" id="fe-amount" value="${f.amount}"></div>
+      <div class="form-group"><label class="form-label">Fecha</label><input class="form-input" type="date" id="fe-date" value="${f.date}"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Categoría</label><select class="form-select" id="fe-cat">
+      ${EXPENSE_CATS.map(c=>`<option ${c===f.category?'selected':''}>${c}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label class="form-label">Notas</label><textarea class="form-textarea" id="fe-notes">${f.notes||''}</textarea></div>
+    <div class="modal-footer">
+      ${editId?`<button class="btn btn-md btn-danger" onclick="state.expenses=state.expenses.filter(e=>e.id!=='${editId}');closeModal()">Eliminar</button>`:'<div></div>'}
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-md btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-md btn-primary" onclick="saveExpense('${editId||''}')">Guardar</button>
+      </div>
+    </div>
+  `);
+}
+
+function saveExpense(editId){
+  const d={
+    concept:document.getElementById('fe-concept').value,
+    amount:parseFloat(document.getElementById('fe-amount').value)||0,
+    date:document.getElementById('fe-date').value,
+    category:document.getElementById('fe-cat').value,
+    notes:document.getElementById('fe-notes').value,
+  };
+  if(!d.concept||!d.amount)return;
+  if(editId) state.expenses=state.expenses.map(e=>e.id===editId?{...e,...d}:e);
+  else state.expenses.push({...d,id:ID()});
+  closeModal();
+}
+
+// ─── REMINDERS ──────────────────────────────────────────────
+function renderReminders(){
+  const todayIdx = (()=>{const d=new Date().getDay();return d===0?6:d-1;})();
+  const tomorrowIdx = (todayIdx + 1) % 7;
+  const tomorrowLessons = state.lessons.filter(l=>l.day===tomorrowIdx);
+
+  return `
+    <div style="margin-bottom:16px">
+      <h2 style="margin:0 0 4px;font-size:22px">Recordatorios WhatsApp</h2>
+      <p style="color:var(--muted);margin:0">Enviá recordatorios de clase a tus alumnos por WhatsApp</p>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h4 style="margin:0 0 12px;font-size:15px">Mensaje personalizable</h4>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 8px">Variables: {nombre}, {dia}, {hora}, {duracion}</p>
+      <textarea class="form-textarea" id="reminder-msg" style="min-height:80px" onchange="state.reminderMsg=this.value;saveData()">${state.reminderMsg}</textarea>
+    </div>
+    <div class="card">
+      <h4 style="margin:0 0 16px;font-size:15px">Clases de mañana — ${DAYS_FULL[tomorrowIdx]} (${tomorrowLessons.length} clases)</h4>
+      ${tomorrowLessons.length===0?'<p style="color:var(--muted);margin:0">No hay clases mañana.</p>':`
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${tomorrowLessons.sort((a,b)=>a.time.localeCompare(b.time)).map(l=>{
+            const st=findStudent(l.studentId);
+            if(!st) return '';
+            const msg = state.reminderMsg
+              .replace('{nombre}',st.name.split(' ')[0])
+              .replace('{dia}',DAYS_FULL[l.day])
+              .replace('{hora}',l.time)
+              .replace('{duracion}',l.duration);
+            return `<div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:10px;background:var(--primaryLtr)">
+              ${avatarHTML(st)}
+              <div style="flex:1">
+                <div style="font-weight:600;font-size:14px">${st.name}</div>
+                <div style="font-size:12px;color:var(--muted)">${l.time} · ${l.duration}min · ${l.type}</div>
+              </div>
+              <button class="btn btn-sm btn-wa" onclick="window.open('${waLink(st.phone,msg)}','_blank')">${svg('wa',16,'#fff')} Enviar</button>
+            </div>`;
+          }).join('')}
+          <button class="btn btn-md btn-wa" style="margin-top:8px;align-self:flex-start" onclick="sendAllReminders(${tomorrowIdx})">${svg('wa',16,'#fff')} Enviar todos</button>
+        </div>
+      `}
+    </div>`;
+}
+
+function sendAllReminders(dayIdx){
+  const lessons = state.lessons.filter(l=>l.day===dayIdx);
+  lessons.forEach(l=>{
+    const st=findStudent(l.studentId);
+    if(!st?.phone) return;
+    const msg = state.reminderMsg
+      .replace('{nombre}',st.name.split(' ')[0])
+      .replace('{dia}',DAYS_FULL[l.day])
+      .replace('{hora}',l.time)
+      .replace('{duracion}',l.duration);
+    window.open(waLink(st.phone,msg),'_blank');
+  });
+}
+
+// ─── REPORTS ─────────────────────────────────────────────────
+function renderReports(){
+  const m=state.reportMonth;
+  const mPay=state.payments.filter(p=>p.date.startsWith(m));
+  const mExp=state.expenses.filter(e=>e.date.startsWith(m));
+  const income=mPay.filter(p=>p.status==='Pagado').reduce((a,p)=>a+p.amount,0);
+  const pending=mPay.filter(p=>p.status==='Pendiente').reduce((a,p)=>a+p.amount,0);
+  const expTotal=mExp.reduce((a,e)=>a+e.amount,0);
+  const net=income-expTotal;
+
+  const stSummary=state.students.filter(s=>s.active).map(s=>{
+    const paid=mPay.filter(p=>p.studentId===s.id&&p.status==='Pagado').reduce((a,p)=>a+p.amount,0);
+    const pend=mPay.filter(p=>p.studentId===s.id&&p.status==='Pendiente').reduce((a,p)=>a+p.amount,0);
+    return {...s,paid,pend};
+  });
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <h2 style="margin:0;font-size:22px">Reportes</h2>
+      <input class="form-input" type="month" value="${m}" onchange="state.reportMonth=this.value;render()" style="width:170px">
+    </div>
+    <div class="stats" style="margin-bottom:16px">
+      ${stat('income','Ingresos cobrados','$'+fmt(income))}
+      ${stat('alert','Pendiente de cobro','$'+fmt(pending),'',pending>0?'var(--accent)':'var(--primaryLtr)')}
+      ${stat('expense','Gastos totales','$'+fmt(expTotal),'','var(--danger)')}
+      ${stat('bar','Resultado neto','$'+fmt(net),'',net>=0?'var(--primary)':'var(--danger)')}
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 16px;font-size:16px">Detalle por alumno</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Alumno</th><th>Nivel</th><th>Cuota</th><th>Pagado</th><th>Pendiente</th><th>Estado</th></tr></thead>
+          <tbody>
+            ${stSummary.map(s=>`<tr>
+              <td style="font-weight:600">${s.name}</td>
+              <td><span class="badge badge-default">${s.level}</span></td>
+              <td>$${fmt(s.monthlyFee||0)}</td>
+              <td style="font-weight:700;color:var(--primary)">$${fmt(s.paid)}</td>
+              <td style="font-weight:700;color:${s.pend>0?'#92400e':'var(--muted)'}">$${fmt(s.pend)}</td>
+              <td><span class="badge badge-${s.pend===0&&s.paid>0?'success':s.pend>0?'warning':'muted'}">${s.pend===0&&s.paid>0?'Al día':s.pend>0?'Debe':'Sin mov.'}</span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    ${mExp.length>0?`<div class="card">
+      <h3 style="margin:0 0 16px;font-size:16px">Detalle de gastos</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Importe</th></tr></thead>
+          <tbody>
+            ${mExp.map(e=>`<tr>
+              <td>${e.date}</td><td>${e.concept}</td>
+              <td><span class="badge badge-blue">${e.category}</span></td>
+              <td style="font-weight:700;color:var(--danger)">$${fmt(e.amount)}</td>
+            </tr>`).join('')}
+            <tr><td colspan="3" style="font-weight:700;text-align:right;padding:10px 12px">Total gastos:</td>
+            <td style="font-weight:700;color:var(--danger);padding:10px 12px">$${fmt(expTotal)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`:''}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ═══ PUBLIC BOOKING PORTAL (for students) ═══════════════════
+// ═══════════════════════════════════════════════════════════════
+
+function isBookingMode(){
+  return new URLSearchParams(window.location.search).has('reservar');
+}
+
+function getAvailableSlots(dayIdx){
+  // Find occupied time slots for this day
+  const occupied = new Set();
+  state.lessons.forEach(l=>{
+    if(l.day===dayIdx){
+      const startMin = parseInt(l.time.split(':')[0])*60 + parseInt(l.time.split(':')[1]);
+      for(let m=startMin; m<startMin+l.duration; m+=30){
+        occupied.add(`${Math.floor(m/60).toString().padStart(2,'0')}:${(m%60).toString().padStart(2,'0')}`);
+      }
+    }
+  });
+  // Also check pending bookings
+  state.bookings.filter(b=>b.status==='pending'&&b.day===dayIdx).forEach(b=>{
+    occupied.add(b.time);
+    // assume 60 min
+    const startMin = parseInt(b.time.split(':')[0])*60 + parseInt(b.time.split(':')[1]);
+    occupied.add(`${Math.floor((startMin+30)/60).toString().padStart(2,'0')}:${((startMin+30)%60).toString().padStart(2,'0')}`);
+  });
+
+  const slots = [];
+  for(let h=7;h<=19;h++){
+    for(let m=0;m<60;m+=60){
+      const t=`${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
+      const isTaken = occupied.has(t);
+      slots.push({time:t, available:!isTaken});
+    }
+  }
+  return slots;
+}
+
+function renderBookingPortal(){
+  const step = state.bookingStep;
+
+  let content = '';
+
+  if(step==='day'){
+    content = `
+      <h3 style="font-size:18px;font-weight:700;margin:0 0 16px">Elegí un día</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        ${DAYS_FULL.map((d,i)=>`
+          <button class="booking-day-btn" onclick="state.bookingSelectedDay=${i};state.bookingStep='slots';renderBooking()">
+            ${d}
+          </button>
+        `).join('')}
+      </div>`;
+  }
+  else if(step==='slots'){
+    const dayIdx = state.bookingSelectedDay;
+    const slots = getAvailableSlots(dayIdx);
+    const available = slots.filter(s=>s.available);
+
+    content = `
+      <button class="btn btn-md btn-ghost" onclick="state.bookingStep='day';renderBooking()" style="color:var(--primary);margin-bottom:12px">← Volver</button>
+      <h3 style="font-size:18px;font-weight:700;margin:0 0 4px">Horarios — ${DAYS_FULL[dayIdx]}</h3>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 16px">${available.length} horarios disponibles</p>
+      ${available.length===0?'<div class="empty-state" style="padding:30px">No hay horarios disponibles este día</div>':`
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${slots.map(s=>`
+            <div class="booking-slot ${s.available?'':'taken'}">
+              <div>
+                <div class="booking-slot-time">${s.time}</div>
+                <div class="booking-slot-info">${s.available?'Disponible':'Ocupado'}</div>
+              </div>
+              ${s.available?`<button class="btn btn-sm btn-primary" onclick="state.bookingForm.slotTime='${s.time}';state.bookingStep='confirm';renderBooking()">Reservar</button>`:`<span class="badge badge-muted">Ocupado</span>`}
+            </div>
+          `).join('')}
+        </div>
+      `}`;
+  }
+  else if(step==='confirm'){
+    content = `
+      <button class="btn btn-md btn-ghost" onclick="state.bookingStep='slots';renderBooking()" style="color:var(--primary);margin-bottom:12px">← Volver</button>
+      <div class="booking-confirm">
+        <h3 style="font-size:18px;font-weight:700;margin:0 0 16px;text-align:center">Confirmar reserva</h3>
+        <div style="text-align:center;margin-bottom:20px;padding:12px;border-radius:10px;background:var(--primaryLtr)">
+          <div style="font-size:14px;color:var(--muted)">Día y hora</div>
+          <div style="font-size:20px;font-weight:700;color:var(--primary)">${DAYS_FULL[state.bookingSelectedDay]} ${state.bookingForm.slotTime}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="form-group">
+            <label class="form-label">Tu nombre *</label>
+            <input class="form-input" id="bk-name" placeholder="Juan Pérez" value="${state.bookingForm.name||''}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tu WhatsApp *</label>
+            <input class="form-input" id="bk-phone" placeholder="+5491112345678" value="${state.bookingForm.phone||''}">
+          </div>
+          <button class="btn btn-md btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="submitBooking()">Confirmar reserva</button>
+        </div>
+      </div>`;
+  }
+  else if(step==='success'){
+    content = `
+      <div class="booking-success">
+        <div class="booking-success-icon">${svg('check',32,'var(--primary)')}</div>
+        <h3 style="font-size:20px;font-weight:700;margin:0 0 8px">¡Reserva enviada!</h3>
+        <p style="color:var(--muted);font-size:14px;margin:0 0 20px">Tu solicitud para el <strong>${DAYS_FULL[state.bookingSelectedDay]} a las ${state.bookingForm.slotTime}</strong> fue enviada. El profesor te confirmará por WhatsApp.</p>
+        <button class="btn btn-md btn-primary" onclick="state.bookingStep='day';state.bookingForm={name:'',phone:'',slotTime:''};renderBooking()">Hacer otra reserva</button>
+      </div>`;
+  }
+
+  document.getElementById('app').innerHTML = `
+    <div class="booking-app">
+      <div class="booking-header">
+        <h1>🎾 Marce Tennis Coach</h1>
+        <p>Reservá tu clase de tenis</p>
+      </div>
+      <div class="booking-content">
+        ${content}
+      </div>
+    </div>`;
+}
+
+function submitBooking(){
+  const name = document.getElementById('bk-name').value.trim();
+  const phone = document.getElementById('bk-phone').value.trim();
+  if(!name || !phone){ alert('Completá tu nombre y WhatsApp'); return; }
+
+  const booking = {
+    id: ID(),
+    name, phone,
+    day: state.bookingSelectedDay,
+    time: state.bookingForm.slotTime,
+    courtName: '',
+    status: 'pending',
+    createdAt: new Date().toISOString()
+  };
+
+  state.bookings.push(booking);
+  state.bookingForm.name = name;
+  state.bookingForm.phone = phone;
+  state.bookingStep = 'success';
+
+  // Save to Firestore so the coach sees it
+  saveData();
+  renderBooking();
+}
+
+function renderBooking(){
+  renderBookingPortal();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ═══ MAIN RENDER ════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
+
+function render(){
+  // Check if this is the booking portal
+  if(isBookingMode()){
+    renderBookingPortal();
+    return;
+  }
+
+  const nav=[
+    {id:'dashboard',label:'Inicio',icon:'home'},
+    {id:'students',label:'Alumnos',icon:'users'},
+    {id:'courts',label:'Canchas',icon:'court'},
+    {id:'schedule',label:'Horario',icon:'cal'},
+    {id:'reminders',label:'Recordatorios',icon:'wa'},
+    {id:'payments',label:'Ingresos',icon:'income'},
+    {id:'expenses',label:'Gastos',icon:'expense'},
+    {id:'reports',label:'Reportes',icon:'bar'},
+  ];
+  const bottomNav=[
+    {id:'dashboard',label:'Inicio',icon:'home'},
+    {id:'students',label:'Alumnos',icon:'users'},
+    {id:'schedule',label:'Horario',icon:'cal'},
+    {id:'reminders',label:'Recordar',icon:'wa'},
+    {id:'payments',label:'Ingresos',icon:'income'},
+  ];
+  const pendAmt=state.payments.filter(p=>p.status==='Pendiente').reduce((a,p)=>a+p.amount,0);
+  const activeCount=state.students.filter(s=>s.active).length;
+  const courtCount=state.courts.filter(c=>c.active).length;
+
+  let pageContent='';
+  switch(state.page){
+    case 'dashboard': pageContent=renderDashboard(); break;
+    case 'students': pageContent=renderStudents(); break;
+    case 'courts': pageContent=renderCourts(); break;
+    case 'schedule': pageContent=renderSchedule(); break;
+    case 'reminders': pageContent=renderReminders(); break;
+    case 'payments': pageContent=renderPayments(); break;
+    case 'expenses': pageContent=renderExpenses(); break;
+    case 'reports': pageContent=renderReports(); break;
+  }
+
+  document.getElementById('app').innerHTML = `
+    <div class="app">
+      <div class="sidebar">
+        <div class="logo-area">
+          <div class="logo-icon">🎾</div>
+          <div><div class="logo-text">Marce Tennis</div><div class="logo-sub">Coach Manager</div></div>
+        </div>
+        ${nav.map(n=>`<button class="nav-btn ${state.page===n.id?'active':''}" onclick="state.page='${n.id}';state.studentDetail=null;render()">
+          ${svg(n.icon,18,state.page===n.id?'var(--primary)':'var(--muted)')} ${n.label}
+        </button>`).join('')}
+        <div class="sidebar-summary">
+          <div class="title">Resumen</div>
+          <div>${activeCount} alumnos · ${state.lessons.length} clases/sem</div>
+          <div>${courtCount} canchas activas</div>
+          ${pendAmt>0?`<div class="pending">Pendiente: $${fmt(pendAmt)}</div>`:''}
+        </div>
+      </div>
+      <div class="main">${pageContent}</div>
+    </div>
+
+    <!-- Bottom nav mobile -->
+    <div class="bottom-nav">
+      <div class="bottom-nav-inner">
+        ${bottomNav.map(n=>`<button class="bnav-btn ${state.page===n.id?'active':''}" onclick="state.page='${n.id}';state.studentDetail=null;render()">
+          ${svg(n.icon,20,state.page===n.id?'var(--primary)':'var(--muted)')}
+          <span>${n.label}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+
+    <!-- Hamburger button -->
+    <div class="hamburger" onclick="toggleMobileMenu()">
+      ${svg('menu',20,'var(--text)')}
+    </div>
+
+    <!-- Mobile side menu -->
+    <div class="mobile-overlay ${state.mobileMenuOpen?'show':''}" onclick="toggleMobileMenu()"></div>
+    <div class="mobile-menu ${state.mobileMenuOpen?'show':''}">
+      <div style="margin-bottom:20px">
+        <div class="logo-area">
+          <div class="logo-icon">🎾</div>
+          <div><div class="logo-text">Marce Tennis</div><div class="logo-sub">Coach Manager</div></div>
+        </div>
+      </div>
+      ${nav.map(n=>`<button class="nav-btn ${state.page===n.id?'active':''}" onclick="state.page='${n.id}';state.studentDetail=null;state.mobileMenuOpen=false;render()">
+        ${svg(n.icon,18,state.page===n.id?'var(--primary)':'var(--muted)')} ${n.label}
+      </button>`).join('')}
+    </div>
+
+    ${renderModal()}`;
+}
+
+function toggleMobileMenu(){
+  state.mobileMenuOpen = !state.mobileMenuOpen;
+  render();
+}
+
+// ─── Init ───────────────────────────────────────────────────
+loadData();
+render();
+</script>
+</body>
+</html>
